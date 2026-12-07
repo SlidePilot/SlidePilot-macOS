@@ -132,8 +132,33 @@ ibtool --export-strings-file /tmp/Main.strings SlidePilot/Base.lproj/Main.storyb
 **注意保持 UTF-16LE + BOM 纯文本格式**（不要用二进制 plist，会导致构建失败）；
 若统一改成 UTF-8 也可以，但需同时把 en/de/fr 一起改，保持工程内一致。
 
+## 新版本适配：1.9.0（2026-12-07 重做）
+
+上游在 2022 年的基线之后发布了 1.9.0（tag `1.9.0`，master `b38a318`，2026-11-23），
+主要是 PDF 自动重载、内嵌影片播放与 Now Playing 相关改动（26 个文件、约 1287 行新增）。
+逐项比对确认：
+
+- `NSLocalizedString` 调用在新版仍是 **53 个键**，与基线完全一致，无新增/删除；
+- `en.lproj/Localizable.strings` 仍为 53 键，与中文包键集合完全相同；
+- `Main.storyboard` 与 6 个 xib 的 Base 资源与基线完全相同，界面键没有变化；
+- 配置差异仅为版权年份 2022→2026、版本号 1.8.0→1.9.0、deployment target 10.11→12.0。
+
+因此中文语言包无需重新翻译，只需把原来的 3 个本地化提交移植到 1.9.0 之上：
+在 `feature/zh-Hans-localization-1.9.0` 分支上以 `origin/master` 为基线 cherry-pick
+`18656f4 / cb9af35 / 2754d76`，三笔全部干净应用，未产生冲突。
+1.9.0 新增的 `DocumentReloader.swift`、`AutoReloadTests.swift` 等文件在工程中保持完整。
+
+新增 `Scripts/validate-localization.sh` 作为回归检查：一键校验 8 个中文资源文件的格式、
+代码键与 en 的一致性、所有 Base 界面键的中文覆盖、以及工程/Info.plist 的语言注册。
+在 1.9.0 移植分支上运行结果为 `ALL CHECKS PASSED`（53 代码键 + 107/18/6/8/5/4/7 界面键全覆盖）。
+
+注意：1.9.0 已把 deployment target 提升到 12.0，构建时不再需要
+`MACOSX_DEPLOYMENT_TARGET=12.0` 覆盖，只需 `CODE_SIGNING_ALLOWED=NO`。
+
 ## 提交状态
 
-- 分支 `feature/zh-Hans-localization` 已基于 `origin/develop`（遵循仓库 git flow）；
-- 已推送到 fork `zlizpro/SlidePilot-macOS`，并向上游 `develop` 提交
+- 旧分支 `feature/zh-Hans-localization` 基于 `origin/develop`，已推送到 fork
+  `zlizpro/SlidePilot-macOS`，并向上游 `develop` 提交
   [PR #90](https://github.com/SlidePilot/SlidePilot-macOS/pull/90)（OPEN）。
+- 新分支 `feature/zh-Hans-localization-1.9.0` 基于 1.9.0 的 `origin/master`，
+  包含重做后的中文包与校验脚本，待用户确认是否推送/提 PR。
