@@ -712,6 +712,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     @IBAction func resetTime(_ sender: NSMenuItem) {
         TimeController.resetTime(sender: self)
+
+        // Start time again on the next slide, as after opening a document
+        shouldStartTimerOnSlideChange = true
     }
     
     
