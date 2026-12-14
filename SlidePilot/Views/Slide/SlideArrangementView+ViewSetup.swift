@@ -230,7 +230,7 @@ extension SlideArrangementView {
      */
     private func setupSlideView(for slide: SlideType, container: NSView, isPointerDelegate: Bool = false, padding: CGFloat? = nil, verticalPadding: CGFloat? = nil, horizontalPadding: CGFloat? = nil, topPadding: CGFloat? = nil, bottomPadding: CGFloat? = nil, leftPadding: CGFloat? = nil, rightPadding: CGFloat? = nil) {
         
-        if DisplayController.notesMode == .text,
+        if DisplayController.notesMode != .split,
            slide == .notes {
             setupNotesTextView(in: container)
         } else {

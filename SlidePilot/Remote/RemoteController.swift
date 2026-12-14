@@ -14,6 +14,7 @@ class RemoteController {
     static let shared = RemoteController()
     
     public var service = RemoteService()
+    private var notesUpdatePending = false
     
     
     init() {
@@ -25,6 +26,9 @@ class RemoteController {
         DisplayController.subscribeNotesPosition(target: self, action: #selector(sendUpdates))
         DisplayController.subscribeDisplayCurtain(target: self, action: #selector(sendMetaUpdates))
         DocumentController.subscribeDidEditNotes(target: self, action: #selector(sendNotesUpdates))
+        DisplayController.subscribeNotesMode(target: self, action: #selector(sendNotesUpdates))
+        DocumentController.subscribeDidOpenNotes(target: self, action: #selector(sendNotesUpdates))
+        DocumentController.subscribeNewNotes(target: self, action: #selector(sendNotesUpdates))
     }
     
     
@@ -82,8 +86,14 @@ class RemoteController {
     
     
     @objc func sendNotesUpdates() {
-        guard let notes = DocumentController.notesDocument else { return }
-        service.send(notesText: notes.contents[PageController.currentPage])
+        // Opening a deck can change the page, sidecar and saved mode in one turn.
+        // Send only the resolved source, never an intermediate document's notes.
+        guard !notesUpdatePending, service.hasConnections() else { return }
+        notesUpdatePending = true
+        DispatchQueue.main.async {
+            self.notesUpdatePending = false
+            self.service.send(notesText: DocumentController.currentNotes)
+        }
     }
     
     

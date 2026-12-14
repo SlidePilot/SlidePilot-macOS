@@ -364,6 +364,12 @@
                                                             <action selector="selectNotesModeSplit:" target="Ady-hI-5gd" id="EEM-XW-S8g"/>
                                                         </connections>
                                                     </menuItem>
+                                                    <menuItem title="Embedded" id="xbD-Qy-T9u">
+                                                        <modifierMask key="keyEquivalentModifierMask"/>
+                                                        <connections>
+                                                            <action selector="selectNotesModeEmbedded:" target="Ady-hI-5gd" id="s1K-1J-x6B"/>
+                                                        </connections>
+                                                    </menuItem>
                                                 </items>
                                             </menu>
                                         </menuItem>
@@ -574,8 +580,8 @@
                         <outlet property="drawItem" destination="bOy-zp-CYT" id="cDe-gx-WG5"/>
                         <outlet property="nextSlideItem" destination="s0G-5Y-hRb" id="p7X-83-KEz"/>
                         <outlet property="notesMenu" destination="eeB-A4-p01" id="w26-AJ-ska"/>
-                        <outlet property="notesModeMenu" destination="hqc-Um-UGA" id="ynB-4W-PuA"/>
                         <outlet property="notesModeSplitItem" destination="OMC-wK-B8t" id="1Vn-Pl-SVb"/>
+                        <outlet property="notesModeEmbeddedItem" destination="xbD-Qy-T9u" id="bOi-z2-H4h"/>
                         <outlet property="notesModeTextItem" destination="hxO-Rn-nAO" id="nfD-ji-Pvs"/>
                         <outlet property="notesPositionBottomItem" destination="3BI-JZ-e7T" id="pKx-fs-G7H"/>
                         <outlet property="notesPositionLeftItem" destination="bSo-dU-i8i" id="DjP-tk-Ahe"/>

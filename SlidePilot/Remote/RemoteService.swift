@@ -134,9 +134,10 @@ class RemoteService: NSObject {
     }
     
     
+    private let notesQueue = DispatchQueue(label: "SlidePilot.RemoteService.notes")
+
     public func send(notesText: NSAttributedString) {
-        guard hasConnections() else { return }
-        DispatchQueue.global().async {
+        notesQueue.async {
             guard let textData = try? notesText.data(from: NSRange(location: 0, length: notesText.length),
                                                      documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf]) else { return }
             self.send(message: Message(command: .notesText, payload: textData))
@@ -228,7 +229,7 @@ class RemoteService: NSObject {
     }
     
     
-    private func hasConnections() -> Bool {
+    func hasConnections() -> Bool {
         return self.session.connectedPeers.count > 0
     }
     

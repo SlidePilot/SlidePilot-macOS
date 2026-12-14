@@ -13,6 +13,19 @@ class DocumentController {
     
     public private(set) static var document: PDFDocument?
     public private(set) static var notesDocument: NotesDocument?
+    private(set) static var embeddedNotes = [Int: String]()
+
+    /// Embedded text is never stored in the editable notes document.
+    static var currentNotes: NSAttributedString {
+        let page = PageController.currentPage
+        if DisplayController.notesMode == .embedded {
+            return NSAttributedString(string: embeddedNotes[page] ?? "")
+        }
+        guard let notes = notesDocument, notes.contents.indices.contains(page) else {
+            return NSAttributedString(string: "")
+        }
+        return notes.contents[page]
+    }
     
     /** Dictionary for storing drawing to the associated pages. */
     public private(set) static var drawings = [Int: Drawing]()
@@ -45,6 +58,8 @@ class DocumentController {
      */
     public static func setDocument(_ document: PDFDocument, url: URL? = nil, data: Data? = nil, sender: Any) {
         self.document = document
+        notesDocument = nil
+        embeddedNotes = document.collectEmbeddedNotes()
         self.documentURL = url ?? document.documentURL
         PDFMovieFiles.shared.documentURL = documentURL
         NotificationCenter.default.post(name: .didOpenDocument, object: sender)
@@ -222,6 +237,7 @@ class DocumentController {
         let pageCountChanged = newDocument.pageCount != pageCount
         
         document = newDocument
+        embeddedNotes = newDocument.collectEmbeddedNotes()
         
         // Update notes document to fill (new) empty pages
         notesDocument?.fillContents(to: newDocument.pageCount)

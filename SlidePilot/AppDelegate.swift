@@ -41,9 +41,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     @IBOutlet weak var notesMenu: NSMenu!
     
-    @IBOutlet weak var notesModeMenu: NSMenu!
     @IBOutlet weak var notesModeTextItem: NSMenuItem!
     @IBOutlet weak var notesModeSplitItem: NSMenuItem!
+    @IBOutlet weak var notesModeEmbeddedItem: NSMenuItem!
     
     @IBOutlet weak var notesPositionMenu: NSMenu!
     @IBOutlet weak var notesPositionNoneItem: NSMenuItem!
@@ -107,6 +107,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         DisplayController.subscribeDisplayDrawingTools(target: self, action: #selector(displayDrawingToolsDidChange(_:)))
         DisplayController.subscribeLayoutChangesEnabled(target: self, action: #selector(didChangeLayoutChangesEnabled(_:)))
         
+        // Finder can open a PDF before the display observers are registered.
+        updateNotesPositionMenu()
+        updateNotesModeMenu()
+        showNotesItem.state = DisplayController.areNotesDisplayed ? .on : .off
+
         // Set default display options
         DisplayController.setPointerAppearance(.cursor, configuration: PointerView.cursor, sender: self)
         
@@ -326,35 +331,37 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         DisplayController.enableLayoutChanges(true, sender: self)
         PageController.enablePageSwitching(true, sender: self)
         
-        DisplayController.setNotesPosition(.none, sender: self)
-        DisplayController.setNotesMode(.text, sender: self)
-        
-        // Get notes position from document meta data
-        if let metaNotesPosition = pdfDocument.notesPosition() {
-            DisplayController.setNotesPosition(metaNotesPosition, sender: self)
-            DisplayController.setNotesMode(.split, sender: self)
-        }
-        
         // Reset stopwatch/timer
         TimeController.resetTime(sender: self)
         
         // Reset property, that timer should start when chaning slide
         shouldStartTimerOnSlideChange = true
         
-        // Open the notes document if it can be found
+        // Keep editable notes available even when a saved mode selects another source.
         if let notesURL = searchNotesDocument() {
-            let notesDocument = NotesDocument(contentsOf: notesURL, pageCount: DocumentController.document?.pageCount ?? 0)
-            DocumentController.didOpenNotes(document: notesDocument, sender: self)
-            DisplayController.setDisplayNotes(true, sender: self)
-            DisplayController.setNotesMode(.text, sender: self)
+            DocumentController.didOpenNotes(document: NotesDocument(contentsOf: notesURL, pageCount: pdfDocument.pageCount), sender: self)
         }
-        // Create new document otherwise
-        else {
+        if DocumentController.notesDocument == nil {
             DocumentController.createNewNotesDocument(sender: self)
         }
-        
-        // Load display options from preferences. This may override the reset behavior done before
-        DisplayController.loadConfiguration()
+
+        let hasSidecar = DocumentController.notesDocument?.url != nil
+        if let configuration = ConfigurationController.getDocumentConfiguration(for: url.absoluteString) {
+            DisplayController.load(configuration: configuration)
+        } else {
+            let position = pdfDocument.notesPosition() ?? .none
+            DisplayController.setNotesPosition(position, sender: self)
+            if hasSidecar {
+                DisplayController.setNotesMode(.text, sender: self)
+            } else if position != .none {
+                DisplayController.setNotesMode(.split, sender: self)
+            } else {
+                DisplayController.setNotesMode(DocumentController.embeddedNotes.isEmpty ? .text : .embedded, sender: self)
+            }
+        }
+        if (hasSidecar || DisplayController.notesMode == .embedded) && !DisplayController.areNotesDisplayed {
+            DisplayController.setDisplayNotes(true, sender: self)
+        }
     }
     
     
@@ -582,11 +589,25 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     @IBAction func selectNotesModeText(_ sender: NSMenuItem) {
         DisplayController.setNotesMode(.text, sender: sender)
+        if DisplayController.areNotesDisplayed && DisplayController.notesPosition != .none {
+            DisplayController.setNotesPosition(.none, sender: sender)
+        }
     }
     
     
     @IBAction func selectNotesModeSplit(_ sender: NSMenuItem) {
         DisplayController.setNotesMode(.split, sender: sender)
+    }
+
+
+    @IBAction func selectNotesModeEmbedded(_ sender: NSMenuItem) {
+        DisplayController.setNotesMode(.embedded, sender: sender)
+        if DisplayController.notesPosition != .none {
+            DisplayController.setNotesPosition(.none, sender: sender)
+        }
+        if !DisplayController.areNotesDisplayed {
+            DisplayController.setDisplayNotes(true, sender: self)
+        }
     }
     
     
@@ -595,6 +616,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         saveUnsavedChanges { (shouldContinue) in
             if shouldContinue {
                 DocumentController.createNewNotesDocument(sender: self)
+                DisplayController.setNotesMode(.text, sender: self)
             }
         }
     }
@@ -740,6 +762,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Control Handlers
     
     @objc func notesPositionDidChange(_ notification: Notification) {
+        updateNotesPositionMenu()
+        if DisplayController.notesPosition == .none, DisplayController.areNotesDisplayed, DisplayController.notesMode == .split {
+            DisplayController.setNotesMode(.text, sender: self)
+        }
+    }
+
+
+    private func updateNotesPositionMenu() {
         // Turn off all items in notes position menu
         notesPositionMenu.items.forEach({ $0.state = .off })
         
@@ -747,9 +777,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         switch DisplayController.notesPosition {
         case .none:
             notesPositionNoneItem.state = .on
-            if DisplayController.areNotesDisplayed, DisplayController.notesMode == .split {
-                DisplayController.setNotesMode(.text, sender: self)
-            }
         case .right:
             notesPositionRightItem.state = .on
         case .left:
@@ -763,31 +790,21 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     
     @objc func notesModeDidChange(_ notification: Notification) {
-        // Turn off all items in notes mode menu
-        notesModeMenu.items.forEach({ $0.state = .off })
-        
-        // Select correct menu item for notes position
-        switch DisplayController.notesMode {
-        case .text:
-            notesModeTextItem.state = .on
-            
-            // Reset notes position
-            if DisplayController.areNotesDisplayed {
-                DisplayController.setNotesPosition(.none, sender: self)
-            }
-            
-        case .split:
-            notesModeSplitItem.state = .on
-            
-            // Select notes position right by default when displaying notes split
-            // Only if notes are displayed currently and current note position is none
-            if DisplayController.areNotesDisplayed, DisplayController.notesPosition == .none , DisplayController.notesMode == .split{
-                DisplayController.setNotesPosition(.right, sender: self)
-            }
+        updateNotesModeMenu()
+        // Restoring a text source must not discard an independently saved audience crop.
+        if DisplayController.notesMode == .split, DisplayController.areNotesDisplayed, DisplayController.notesPosition == .none {
+            DisplayController.setNotesPosition(.right, sender: self)
         }
     }
-    
-    
+
+
+    private func updateNotesModeMenu() {
+        notesModeTextItem.state = DisplayController.notesMode == .text ? .on : .off
+        notesModeSplitItem.state = DisplayController.notesMode == .split ? .on : .off
+        notesModeEmbeddedItem.state = DisplayController.notesMode == .embedded ? .on : .off
+    }
+
+
     @objc func didRequestOpenNotes(_ notification: Notification) {
         let dialog = NSOpenPanel();
 
@@ -804,6 +821,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             if let result = dialog.url {
                 let notesDocument = NotesDocument(contentsOf: result, pageCount: DocumentController.document?.pageCount ?? 0)
                 DocumentController.didOpenNotes(document: notesDocument, sender: self)
+                if notesDocument != nil {
+                    DisplayController.setNotesMode(.text, sender: self)
+                }
             }
         }
     }

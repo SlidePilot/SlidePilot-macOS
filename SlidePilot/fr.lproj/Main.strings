@@ -151,6 +151,9 @@
 /* Class = "NSMenuItem"; title = "Split"; ObjectID = "OMC-wK-B8t"; */
 "OMC-wK-B8t.title" = "Scinder le PDF";
 
+/* Class = "NSMenuItem"; title = "Embedded"; ObjectID = "xbD-Qy-T9u"; */
+"xbD-Qy-T9u.title" = "Intégrées";
+
 /* Class = "NSMenuItem"; title = "Minimize"; ObjectID = "OY7-WF-poV"; */
 "OY7-WF-poV.title" = "Placer dans le dock";
 

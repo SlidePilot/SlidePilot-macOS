@@ -51,7 +51,7 @@ class DisplayController {
     
     
     enum NotesMode: Int, Codable {
-        case text, split
+        case text, split, embedded
     }
     
     
@@ -553,17 +553,6 @@ extension DisplayController {
     public static func saveConfiguration() {
         if let documentURL = DocumentController.documentURL {
             ConfigurationController.save(configuration: getCurrentConfiguration(), for: documentURL.absoluteString)
-        }
-    }
-    
-    
-    /**
-     Convenience method which gets directly from the `ConfigurationController` and loads them into `DisplayController`. Takes the filepath directly from `DocumentController` as the key.
-     */
-    public static func loadConfiguration() {
-        if let documentURL = DocumentController.documentURL,
-            let configuration = ConfigurationController.getDocumentConfiguration(for: documentURL.absoluteString) {
-            load(configuration: configuration)
         }
     }
 }

@@ -15,6 +15,12 @@ Feel free to contribute to this app. When contributing, please be aware that thi
 ## Download
 SlidePilot for macOS is available on [slidepilotapp.com](https://www.slidepilotapp.com/?utm_source=GitHub&utm_medium=Social&utm_campaign=Static)
 
+## Embedded PDF notes
+
+SlidePilot shows PDF sticky notes (including hidden notes from Beamer and notes from Ipe) in the presenter display, not on the slides. Multiple notes appear in PDF order, separated by blank lines. Rebuilding the PDF refreshes the notes without changing the source file.
+
+Choose **Notes → Notes Mode → Embedded** for read-only PDF notes, **Text** for editable RTF notes, or **Split** for notes printed alongside each slide. SlidePilot remembers the mode for each PDF. On first open, a matching RTF file or explicit split metadata takes precedence over embedded notes.
+
 ## Movies in PDF slides
 
 SlidePilot plays PDF `Movie` annotations directly on the slide using native playback controls. Movies may reference a file beside the PDF (including filenames with spaces), an absolute file path, an HTTP(S) URL, or an embedded file specification. Presenter and audience views share playback. Changing slides stops the previous movie. A movie inserted with Beamer's `\movie[autostart]{poster}{file}` (from the `multimedia` package) starts playing as soon as its slide is shown. Add `loop` (or `repeat`) to replay the movie until you leave the slide, e.g. `\movie[autostart,loop]{poster}{file}`.

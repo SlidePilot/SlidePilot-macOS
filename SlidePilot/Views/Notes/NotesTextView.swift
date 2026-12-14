@@ -11,6 +11,7 @@ import Cocoa
 class NotesTextView: NSTextView {
     
     var responderDelegate: TextViewResponderDelegate?
+    private var embeddedFontSize: CGFloat = 18
     
     
     override init(frame frameRect: NSRect) {
@@ -37,9 +38,11 @@ class NotesTextView: NSTextView {
         self.allowsUndo = true
         
         // Subscribe to changes (where content should be changed)
-        DocumentController.subscribeNewNotes(target: self, action: #selector(didCreateNewNotes(_:)))
-        DocumentController.subscribeDidOpenNotes(target: self, action: #selector(didOpenNotes(_:)))
-        PageController.subscribe(target: self, action: #selector(pageDidChange(_:)))
+        DocumentController.subscribeNewNotes(target: self, action: #selector(reloadContent))
+        DocumentController.subscribeDidOpenNotes(target: self, action: #selector(reloadContent))
+        DocumentController.subscribeDidOpenDocument(target: self, action: #selector(documentDidChange(_:)))
+        DisplayController.subscribeNotesMode(target: self, action: #selector(reloadContent))
+        PageController.subscribe(target: self, action: #selector(reloadContent))
         
         // Subscribe to format changes
         TextFormatController.subscribeIncreaseFontSize(target: self, action: #selector(didIncreaseFontSize(_:)))
@@ -51,43 +54,32 @@ class NotesTextView: NSTextView {
     
     override func didChangeText() {
         super.didChangeText()
+        guard DisplayController.notesMode == .text else { return }
         
         let notes = self.attributedString().copy() as! NSAttributedString
         _ = DocumentController.notesDocument?.set(notes: notes, on: PageController.currentPage)
     }
     
     
-    func reloadContent() {
-        // Reset undo manager
-        self.undoManager?.removeAllActions()
-        
-        // Reload the contents in the textview with the current page and the current notes document
-        // Restore font color and size
-        let previousColor = self.textColor
-        //let previousFont = self.font
-        
-        guard let notesDocument = DocumentController.notesDocument,
-            PageController.currentPage < notesDocument.contents.count else { return }
-        let notes = notesDocument.contents[PageController.currentPage]
-        self.textStorage?.setAttributedString(notes)
-        
-        self.textColor = previousColor
-        //self.font = previousFont
+    @objc func reloadContent() {
+        undoManager?.removeAllActions()
+        isSelectable = DisplayController.notesMode == .text
+        isEditable = isSelectable
+        let previousColor = textColor
+        textStorage?.setAttributedString(DocumentController.currentNotes)
+        textColor = previousColor
+        if DisplayController.notesMode == .embedded {
+            font = NSFont.systemFont(ofSize: embeddedFontSize)
+            scrollToBeginningOfDocument(nil)
+        }
     }
-    
-    
-    @objc func didCreateNewNotes(_ notification: Notification) {
-        reloadContent()
-    }
-    
-    
-    @objc func didOpenNotes(_ notification: Notification) {
-        reloadContent()
-    }
-    
-    
-    @objc func pageDidChange(_ notification: Notification) {
-        reloadContent()
+
+
+    @objc private func documentDidChange(_ notification: Notification) {
+        // A rebuild can change notes without changing the page. Leave RTF editing alone.
+        if notification.isDocumentReload && DisplayController.notesMode == .embedded {
+            reloadContent()
+        }
     }
     
     
@@ -108,8 +100,15 @@ class NotesTextView: NSTextView {
     
     
     func setFontSize(_ fontSize: CGFloat) {
+        switch DisplayController.notesMode {
+        case .embedded:
+            embeddedFontSize = fontSize
+        case .text:
+            DocumentController.notesDocument?.setFontSize(to: fontSize)
+        case .split:
+            return
+        }
         self.font = NSFont.systemFont(ofSize: fontSize)
-        DocumentController.notesDocument?.setFontSize(to: fontSize)
     }
     
     
