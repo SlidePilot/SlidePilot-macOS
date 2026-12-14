@@ -1,45 +1,23 @@
-# SlidePilot for macOS
+# SlidePilot for macOS (archived)
 
 <p align="center">
   <img width=120 src="https://slidepilotapp.com/img/appicon.svg"/>
 </p>
-<p align="center">
-  <strong>PDF Presentation Tool for macOS, perfect for LaTex Beamer presentations 🖥</strong>
-</p>
 
-This is the issue, feature and feedback tracking repository for SlidePilot on macOS. 
-This is the source code of the SlidePilot app. If you want to report bugs, improvements, feature requests or anything else, feel free to open a new issue.
+> [!IMPORTANT]
+> **This repository is no longer maintained and is read-only.**
+> SlidePilot has been rewritten from scratch as one app for Mac, iPad and iPhone.
+> Development, issues and pull requests continue in **[SlidePilot/SlidePilot-Universal](https://github.com/SlidePilot/SlidePilot-Universal)**.
 
-Feel free to contribute to this app. When contributing, please be aware that this repository uses the **git flow** pattern.
+## Where to go now
+- **Download SlidePilot:** [slidepilotapp.com](https://www.slidepilotapp.com/?utm_source=GitHub&utm_medium=Social&utm_campaign=Static)
+- **Documentation:** [docs.slidepilotapp.com](https://docs.slidepilotapp.com)
+- **Report a bug or request a feature:** [open an issue in SlidePilot-Universal](https://github.com/SlidePilot/SlidePilot-Universal/issues/new/choose)
+- **Source code of the current app:** [SlidePilot-Universal](https://github.com/SlidePilot/SlidePilot-Universal)
+- **Contact:** [info@slidepilotapp.com](mailto:info@slidepilotapp.com)
 
-## Download
-SlidePilot for macOS is available on [slidepilotapp.com](https://www.slidepilotapp.com/?utm_source=GitHub&utm_medium=Social&utm_campaign=Static)
+## About this repository
+This repository holds the source code of the original SlidePilot for macOS (AppKit), a PDF presenter for LaTeX Beamer presentations. It stays available as a reference, together with its issues, releases and history. Existing installations of the old app keep working.
 
-## Movies in PDF slides
-
-SlidePilot plays PDF `Movie` annotations directly on the slide using native playback controls. Movies may reference a file beside the PDF (including filenames with spaces), an absolute file path, an HTTP(S) URL, or an embedded file specification. Presenter and audience views share playback. Changing slides stops the previous movie. A movie inserted with Beamer's `\movie[autostart]{poster}{file}` (from the `multimedia` package) starts playing as soon as its slide is shown. Add `loop` (or `repeat`) to replay the movie until you leave the slide, e.g. `\movie[autostart,loop]{poster}{file}`.
-
-Use a movie format supported by macOS AVPlayer, such as H.264 video in an MP4 container. PDFs that use Flash or `RichMedia` annotations are not supported by this implementation.
-
-## Contribution
-Please read the [contribution guidlines](CONTRIBUTING.md) before contributing to the code.
-
-## Links
-- [Documentation](https://slidepilot.gitbook.io/slidepilot/)
-- [Features & Changelog](https://slidepilot.gitbook.io/slidepilot/changelog)
-- [Release Plan](https://slidepilot.gitbook.io/slidepilot/release-plan)
-
-## FAQ
-
-* **What is SlidePilot?**
-> SlidePilot was developed for great presentation of LaTex generated presentation PDFs on macOS, especially for the Beamer class. But SlidePilot works great with other PDF presentations as well.
-
-* **How do I report a bug?**
-> If you've found a bug, we are more than happy if you report it.
-> You can do so by opening an issue in this repository or by writing an email.
-
-* **Can I request new features?**
-> Of course! New ideas which improve SlidePilot are always welcome. Feel free to open an issue in this repository or shoot us an [email](mailto:SlidePilot<info@slidepilotapp.com>).
-
-* **How can I stay up to date?**
-> If you want to know the latest news about SlidePilot, subscribe to our [newsletter](https://slidepilotapp.us8.list-manage.com/subscribe/post?u=b76c3249644cb91c7a2e50596&id=049e8f25ef).
+## License
+[GNU General Public License v3.0](LICENSE)
