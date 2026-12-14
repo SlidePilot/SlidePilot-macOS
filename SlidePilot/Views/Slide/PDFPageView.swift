@@ -20,108 +20,28 @@ class PDFPageView: NSImageView {
     var connectToCurrentPlayer: Bool = false
     
     
-    enum DisplayMode {
-        case full, leftHalf, rightHalf, topHalf, bottomHalf
-        
-        static func displayModeForNotes(with position: NotesPosition) -> DisplayMode {
-            return position.displayModeForNotes()
+    enum DisplayMode: Hashable {
+        enum Section { case notes, presentation }
+
+        case full
+        case split(notesEdge: CGRectEdge, fraction: CGFloat, section: Section)
+
+        /// Divide in display coordinates: "right" means the viewer's right even on rotated pages.
+        func displayBounds(for page: PDFPage) -> CGRect {
+            let bounds = page.bounds(for: .mediaBox).applying(page.transform(for: .mediaBox))
+            guard case let .split(edge, fraction, section) = self else { return bounds }
+            let length = edge == .minXEdge || edge == .maxXEdge ? bounds.width : bounds.height
+            let parts = bounds.divided(atDistance: length * fraction, from: edge)
+            return section == .notes ? parts.slice : parts.remainder
         }
-        
-        static func displayModeForPresentation(with position: NotesPosition) -> DisplayMode {
-            return position.displayModeForPresentation()
-        }
-        
-        /**
-         Returns the bounds of displayed section of a page, determined by `DisplayMode`.
-         */
+
+        /// Annotations and drawings use unrotated PDF page coordinates.
         func getBounds(for page: PDFPage) -> CGRect {
-            let rotation = page.rotation
-            let isRotatedClock = rotation == 90
-            let isRotatedCounterClock = rotation == 270
-            let isFlipped = rotation == 180
-            switch self {
-            case .full:
-                return page.bounds(for: .mediaBox)
-            case .leftHalf:
-                if isRotatedCounterClock {
-                    return CGRect(x: 0, y: page.bounds(for: .mediaBox).height/2, width: page.bounds(for: .mediaBox).width, height: page.bounds(for: .mediaBox).height/2)
-                } else if isRotatedClock {
-                    return CGRect(x: 0, y: 0, width: page.bounds(for: .mediaBox).width, height: page.bounds(for: .mediaBox).height/2)
-                } else if isFlipped {
-                    return CGRect(x: page.bounds(for: .mediaBox).width/2, y: 0, width: page.bounds(for: .mediaBox).width/2, height: page.bounds(for: .mediaBox).height)
-                } else {
-                    return CGRect(x: 0, y: 0, width: page.bounds(for: .mediaBox).width/2, height: page.bounds(for: .mediaBox).height)
-                }
-            case .rightHalf:
-                if isRotatedCounterClock {
-                    return CGRect(x: 0, y: 0, width: page.bounds(for: .mediaBox).width, height: page.bounds(for: .mediaBox).height/2)
-                } else if isRotatedClock {
-                    return CGRect(x: 0, y: page.bounds(for: .mediaBox).height/2, width: page.bounds(for: .mediaBox).width, height: page.bounds(for: .mediaBox).height/2)
-                } else if isFlipped {
-                    return CGRect(x: 0, y: 0, width: page.bounds(for: .mediaBox).width/2, height: page.bounds(for: .mediaBox).height)
-                } else {
-                    return CGRect(x: page.bounds(for: .mediaBox).width/2, y: 0, width: page.bounds(for: .mediaBox).width/2, height: page.bounds(for: .mediaBox).height)
-                }
-            case .topHalf:
-                if isRotatedCounterClock {
-                    return CGRect(x: page.bounds(for: .mediaBox).width/2, y: 0, width: page.bounds(for: .mediaBox).width/2, height: page.bounds(for: .mediaBox).height)
-                } else if isRotatedClock {
-                    return CGRect(x: 0, y: 0, width: page.bounds(for: .mediaBox).width/2, height: page.bounds(for: .mediaBox).height)
-                } else if isFlipped {
-                    return CGRect(x: 0, y: 0, width: page.bounds(for: .mediaBox).width, height: page.bounds(for: .mediaBox).height/2)
-                } else {
-                    return CGRect(x: 0, y: page.bounds(for: .mediaBox).height/2, width: page.bounds(for: .mediaBox).width, height: page.bounds(for: .mediaBox).height/2)
-                }
-            case .bottomHalf:
-                if isRotatedCounterClock {
-                    return CGRect(x: 0, y: 0, width: page.bounds(for: .mediaBox).width/2, height: page.bounds(for: .mediaBox).height)
-                } else if isRotatedClock {
-                    return CGRect(x: page.bounds(for: .mediaBox).width/2, y: 0, width: page.bounds(for: .mediaBox).width/2, height: page.bounds(for: .mediaBox).height)
-                } else if isFlipped {
-                    return CGRect(x: 0, y: page.bounds(for: .mediaBox).height/2, width: page.bounds(for: .mediaBox).width, height: page.bounds(for: .mediaBox).height/2)
-                } else {
-                    return CGRect(x: 0, y: 0, width: page.bounds(for: .mediaBox).width, height: page.bounds(for: .mediaBox).height/2)
-                }
-            }
+            displayBounds(for: page).applying(page.transform(for: .mediaBox).inverted())
         }
     }
-    
-    
-    enum NotesPosition {
-        case none, right, left, bottom, top
-        
-        func displayModeForNotes() -> DisplayMode {
-            switch self {
-            case .none:
-                return .full
-            case .right:
-                return .rightHalf
-            case .left:
-                return .leftHalf
-            case .bottom:
-                return .bottomHalf
-            case .top:
-                return .topHalf
-            }
-        }
-        
-        func displayModeForPresentation() -> DisplayMode {
-            switch self {
-            case .none:
-                return .full
-            case .right:
-                return .leftHalf
-            case .left:
-                return .rightHalf
-            case .bottom:
-                return .topHalf
-            case .top:
-                return .bottomHalf
-            }
-        }
-    }
-    
-    
+
+
     private(set) var pdfDocument: PDFDocument?
     private(set) var displayMode: DisplayMode = .full
     private(set) var currentPage: Int = 0
@@ -347,26 +267,13 @@ class PDFPageView: NSImageView {
 
     private func layoutMovies() {
         guard let page = pdfDocument?.page(at: currentPage) else { return }
-        let pageBounds = displayMode.getBounds(for: page)
         let imageFrame = imageRect()
-        let rotation = (page.rotation % 360 + 360) % 360
-        func rotated(_ point: CGPoint) -> CGPoint {
-            let x = (point.x - pageBounds.minX) / pageBounds.width
-            let y = (point.y - pageBounds.minY) / pageBounds.height
-            switch rotation {
-            case 90: return CGPoint(x: y, y: 1 - x)
-            case 180: return CGPoint(x: 1 - x, y: 1 - y)
-            case 270: return CGPoint(x: 1 - y, y: x)
-            default: return CGPoint(x: x, y: y)
-            }
-        }
         for (view, rect) in zip(playerViews, movieBounds) {
-            let first = rotated(rect.origin)
-            let last = rotated(CGPoint(x: rect.maxX, y: rect.maxY))
-            view.frame = CGRect(x: imageFrame.minX + min(first.x, last.x) * imageFrame.width,
-                                y: imageFrame.minY + min(first.y, last.y) * imageFrame.height,
-                                width: abs(last.x - first.x) * imageFrame.width,
-                                height: abs(last.y - first.y) * imageFrame.height)
+            let relative = page.relativeBoundsInSection(for: rect, displayMode: displayMode)
+            view.frame = CGRect(x: imageFrame.minX + relative.minX * imageFrame.width,
+                                y: imageFrame.minY + relative.minY * imageFrame.height,
+                                width: relative.width * imageFrame.width,
+                                height: relative.height * imageFrame.height)
         }
     }
 
@@ -500,29 +407,12 @@ class PDFPageView: NSImageView {
     }
     
     
-    private func getRectFor(mode: DisplayMode, pdfPage: PDFPage) -> CGRect {
-        switch mode {
-        case .full:
-            return pdfPage.bounds(for: .mediaBox)
-        case .leftHalf:
-            return CGRect(x: 0, y: 0, width: pdfPage.bounds(for: .mediaBox).width/2, height: pdfPage.bounds(for: .mediaBox).height)
-        case .rightHalf:
-            return CGRect(x: pdfPage.bounds(for: .mediaBox).width/2, y: 0, width: pdfPage.bounds(for: .mediaBox).width/2, height: pdfPage.bounds(for: .mediaBox).height)
-        case .topHalf:
-            return CGRect(x: 0, y: pdfPage.bounds(for: .mediaBox).height/2, width: pdfPage.bounds(for: .mediaBox).width, height: pdfPage.bounds(for: .mediaBox).height/2)
-        case .bottomHalf:
-            return CGRect(x: 0, y: 0, width: pdfPage.bounds(for: .mediaBox).width, height: pdfPage.bounds(for: .mediaBox).height/2)
-        }
-    }
-    
-    
-    
-    
     // MARK: - Alternative Display and Cover
     
     public func displayBlank() {
         removeMovies()
-        self.image = NSColor.black.image(of: (pdfDocument?.page(at: 0)?.bounds(for: .cropBox).size ?? NSSize(width: 1.0, height: 1.0)))
+        let size = pdfDocument?.page(at: 0).map { displayMode.displayBounds(for: $0).size }
+        self.image = NSColor.black.image(of: size ?? NSSize(width: 1, height: 1))
     }
     
     

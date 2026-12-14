@@ -59,7 +59,7 @@ class RemoteController {
                     priority: .fast) else { return }
             nextSlide = nextSlideImage
         } else {
-            nextSlide = NSColor.black.image(of: (document.page(at: 0)?.bounds(for: .cropBox).size ?? NSSize(width: 1.0, height: 1.0)))
+            nextSlide = NSColor.black.image(of: currentSlide.size)
         }
         
         service.send(currentSlide: currentSlide)

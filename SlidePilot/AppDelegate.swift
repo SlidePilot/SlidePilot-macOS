@@ -51,6 +51,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @IBOutlet weak var notesPositionLeftItem: NSMenuItem!
     @IBOutlet weak var notesPositionBottomItem: NSMenuItem!
     @IBOutlet weak var notesPositionTopItem: NSMenuItem!
+    @IBOutlet weak var notesSizeItem: NSMenuItem!
     
     @IBOutlet weak var timeModeMenu: NSMenu!
     @IBOutlet weak var stopwatchModeItem: NSMenuItem!
@@ -107,6 +108,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         DisplayController.subscribeDisplayDrawingTools(target: self, action: #selector(displayDrawingToolsDidChange(_:)))
         DisplayController.subscribeLayoutChangesEnabled(target: self, action: #selector(didChangeLayoutChangesEnabled(_:)))
         
+        // Finder can open a PDF before the display observers are registered.
+        updateNotesPositionMenu()
+
         // Set default display options
         DisplayController.setPointerAppearance(.cursor, configuration: PointerView.cursor, sender: self)
         
@@ -326,7 +330,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         DisplayController.enableLayoutChanges(true, sender: self)
         PageController.enablePageSwitching(true, sender: self)
         
-        DisplayController.setNotesPosition(.none, sender: self)
+        DisplayController.setNotesPosition(.none, fraction: DisplayController.defaultNotesFraction, sender: self)
         DisplayController.setNotesMode(.text, sender: self)
         
         // Get notes position from document meta data
@@ -576,6 +580,32 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
     
     
+    @IBAction func editNotesSize(_ sender: NSMenuItem) {
+        let alert = NSAlert()
+        alert.messageText = sender.title
+        alert.informativeText = NSLocalizedString("Notes Size Prompt", comment: "How to specify the notes share of a PDF page")
+        alert.addButton(withTitle: NSLocalizedString("OK", comment: "Confirm notes size"))
+        alert.addButton(withTitle: NSLocalizedString("Cancel", comment: "Cancel notes size change"))
+
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
+        let current = (Double(DisplayController.notesFraction) * 100).formatted(.number.precision(.fractionLength(0...6))) + "%"
+        field.stringValue = current
+        alert.accessoryView = field
+        alert.window.initialFirstResponder = field
+
+        while alert.runModal() == .alertFirstButtonReturn {
+            guard field.stringValue != current else { return }
+            if let fraction = DisplayController.parseNotesFraction(field.stringValue) {
+                DisplayController.setNotesPosition(DisplayController.notesPosition, fraction: fraction, sender: self)
+                return
+            }
+            alert.alertStyle = .warning
+            alert.informativeText = NSLocalizedString("Invalid Notes Size", comment: "Invalid notes share of a PDF page")
+            field.selectText(nil)
+        }
+    }
+
+
     @IBAction func showNotes(_ sender: NSMenuItem) {
         DisplayController.switchDisplayNotes(sender: sender)
     }
@@ -740,16 +770,22 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Control Handlers
     
     @objc func notesPositionDidChange(_ notification: Notification) {
+        updateNotesPositionMenu()
+        if DisplayController.notesPosition == .none, DisplayController.areNotesDisplayed, DisplayController.notesMode == .split {
+            DisplayController.setNotesMode(.text, sender: self)
+        }
+    }
+
+
+    private func updateNotesPositionMenu() {
         // Turn off all items in notes position menu
         notesPositionMenu.items.forEach({ $0.state = .off })
+        notesSizeItem.isEnabled = DisplayController.notesPosition != .none
         
         // Select correct menu item for notes position
         switch DisplayController.notesPosition {
         case .none:
             notesPositionNoneItem.state = .on
-            if DisplayController.areNotesDisplayed, DisplayController.notesMode == .split {
-                DisplayController.setNotesMode(.text, sender: self)
-            }
         case .right:
             notesPositionRightItem.state = .on
         case .left:

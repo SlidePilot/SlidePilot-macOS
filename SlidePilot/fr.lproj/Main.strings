@@ -217,6 +217,9 @@
 /* Class = "NSMenuItem"; title = "Split Position"; ObjectID = "WtB-Ny-SAM"; */
 "WtB-Ny-SAM.title" = "Position de séparation";
 
+/* Class = "NSMenuItem"; title = "Notes Size…"; ObjectID = "fR4-ns-B9k"; */
+"fR4-ns-B9k.title" = "Taille des notes…";
+
 /* Class = "NSMenuItem"; title = "Target Black"; ObjectID = "YH8-Ja-Yo4"; */
 "YH8-Ja-Yo4.title" = "Cible noire";
 

@@ -38,6 +38,7 @@
 		505E9C94252B1DDC00EAB106 /* FileObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 505E9C93252B1DDC00EAB106 /* FileObserver.swift */; };
 		A1D0C0DE0000000000000002 /* DocumentReloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0C0DE0000000000000001 /* DocumentReloader.swift */; };
 		A1D0C0DE0000000000000004 /* AutoReloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0C0DE0000000000000003 /* AutoReloadTests.swift */; };
+		C4D1AB3F1078430391674221 /* NotesSplitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4D1AB3F1078430391674220 /* NotesSplitTests.swift */; };
 		507098A4252F120F00938927 /* RemoteController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 507098A3252F120F00938927 /* RemoteController.swift */; };
 		507098A7252F134300938927 /* RemoteService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 507098A6252F134300938927 /* RemoteService.swift */; };
 		507098AB252F136A00938927 /* Message.swift in Sources */ = {isa = PBXBuildFile; fileRef = 507098AA252F136A00938927 /* Message.swift */; };
@@ -165,6 +166,7 @@
 		505E9C93252B1DDC00EAB106 /* FileObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileObserver.swift; sourceTree = "<group>"; };
 		A1D0C0DE0000000000000001 /* DocumentReloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentReloader.swift; sourceTree = "<group>"; };
 		A1D0C0DE0000000000000003 /* AutoReloadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoReloadTests.swift; sourceTree = "<group>"; };
+		C4D1AB3F1078430391674220 /* NotesSplitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesSplitTests.swift; sourceTree = "<group>"; };
 		507098A3252F120F00938927 /* RemoteController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteController.swift; sourceTree = "<group>"; };
 		507098A6252F134300938927 /* RemoteService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteService.swift; sourceTree = "<group>"; };
 		507098AA252F136A00938927 /* Message.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Message.swift; sourceTree = "<group>"; };
@@ -421,6 +423,7 @@
 			children = (
 				509B97162428B16D0076B8B4 /* TimeIntervalExtTests.swift */,
 				A1D0C0DE0000000000000003 /* AutoReloadTests.swift */,
+				C4D1AB3F1078430391674220 /* NotesSplitTests.swift */,
 				509B97182428B16D0076B8B4 /* Info.plist */,
 			);
 			path = SlidePilotTests;
@@ -709,6 +712,7 @@
 			files = (
 				509B97172428B16D0076B8B4 /* TimeIntervalExtTests.swift in Sources */,
 				A1D0C0DE0000000000000004 /* AutoReloadTests.swift in Sources */,
+				C4D1AB3F1078430391674221 /* NotesSplitTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

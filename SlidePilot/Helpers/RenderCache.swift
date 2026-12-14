@@ -100,10 +100,6 @@ class RenderCache {
         // Check if page at index exist
         guard let page = document?.page(at: index) else { return nil }
         
-        // Set crop box
-        let pageRect = mode.getBounds(for: page)
-        page.setBounds(pageRect, for: .cropBox)
-        
         // Start pre rendering in a range +-50 pages from the requested pages
         if priority == .fast {
             let preRenderRange = index-preRenderRangeDelta...index+preRenderRangeDelta
@@ -214,22 +210,18 @@ class RenderCache {
      Draws image from PDF data
      */
     private func createImage(from page: PDFPage, mode: PDFPageView.DisplayMode = .full) -> NSImage? {
-        // Set correct display bounds
-        let pageRect = mode.getBounds(for: page)
-        
-        var drawRect = pageRect
-        if page.rotation == 270 || page.rotation == 90 {
-            drawRect = CGRect(x: pageRect.minX, y: pageRect.minY, width: pageRect.height, height: pageRect.width)
-        }
-        
-        return NSImage(size: drawRect.size, flipped: false, drawingHandler: { (rect) -> Bool in
+        let section = mode.displayBounds(for: page)
+        return NSImage(size: section.size, flipped: false, drawingHandler: { (rect) -> Bool in
             guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
             NSColor.white.set()
             ctx.fill(rect)
             
-            // Draw page
-            page.setBounds(pageRect, for: .cropBox)
-            page.draw(with: .cropBox)
+            // Cached images draw lazily. Never change the crop box shared by slide and notes.
+            ctx.saveGState()
+            ctx.clip(to: rect)
+            ctx.translateBy(x: -section.minX, y: -section.minY)
+            page.draw(with: .mediaBox, to: ctx)
+            ctx.restoreGState()
             
             return true
         })
