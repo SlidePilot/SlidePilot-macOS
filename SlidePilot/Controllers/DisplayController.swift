@@ -13,34 +13,24 @@ class DisplayController {
     enum NotesPosition: Int, Codable {
         case none, right, left, bottom, top
         
-        func displayModeForNotes() -> PDFPageView.DisplayMode {
+        private func displayMode(for section: PDFPageView.DisplayMode.Section) -> PDFPageView.DisplayMode {
+            let edge: CGRectEdge
             switch self {
-            case .none:
-                return .full
-            case .right:
-                return .rightHalf
-            case .left:
-                return .leftHalf
-            case .bottom:
-                return .bottomHalf
-            case .top:
-                return .topHalf
+            case .none: return .full
+            case .right: edge = .maxXEdge
+            case .left: edge = .minXEdge
+            case .bottom: edge = .minYEdge
+            case .top: edge = .maxYEdge
             }
+            return .split(notesEdge: edge, fraction: DisplayController.notesFraction, section: section)
         }
-        
+
+        func displayModeForNotes() -> PDFPageView.DisplayMode {
+            displayMode(for: .notes)
+        }
+
         func displayModeForPresentation() -> PDFPageView.DisplayMode {
-            switch self {
-            case .none:
-                return .full
-            case .right:
-                return .leftHalf
-            case .left:
-                return .rightHalf
-            case .bottom:
-                return .topHalf
-            case .top:
-                return .bottomHalf
-            }
+            displayMode(for: .presentation)
         }
     }
     
@@ -64,6 +54,8 @@ class DisplayController {
     
     // MARK: - Variables (Getters)
     public private(set) static var notesPosition: NotesPosition = .none
+    static let defaultNotesFraction: CGFloat = 0.5
+    private(set) static var notesFraction = defaultNotesFraction
     public private(set) static var notesMode: NotesMode = .text
     
     public private(set) static var isBlackCurtainDisplayed: Bool = false
@@ -122,9 +114,28 @@ class DisplayController {
     
     // MARK: - Setters
     
-    /** Sends a notification, that the notes position was changed. */
-    public static func setNotesPosition(_ position: NotesPosition, sender: Any) {
+    /// A bare number is a percentage. Allow an exact fraction for layouts such as 2:1.
+    static func parseNotesFraction(_ text: String) -> CGFloat? {
+        let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fraction: Double
+        if let slash = input.firstIndex(of: "/") {
+            guard let notes = Double(input[..<slash].trimmingCharacters(in: .whitespaces)),
+                  let total = Double(input[input.index(after: slash)...].trimmingCharacters(in: .whitespaces)),
+                  notes > 0, total > notes else { return nil }
+            fraction = notes / total
+        } else {
+            let number = input.hasSuffix("%") ? String(input.dropLast()) : input
+            guard let percent = Double(number.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")) else { return nil }
+            fraction = percent / 100
+        }
+        guard fraction > 0, fraction < 1 else { return nil }
+        return CGFloat(fraction)
+    }
+
+    /** Publish the side and size together so every view sees the same split. */
+    public static func setNotesPosition(_ position: NotesPosition, fraction: CGFloat = notesFraction, sender: Any) {
         notesPosition = position
+        notesFraction = fraction > 0 && fraction < 1 ? fraction : defaultNotesFraction
         NotificationCenter.default.post(name: .didChangeNotesPosition, object: sender)
     }
     
@@ -510,6 +521,7 @@ extension Notification.Name {
 extension DisplayController {
     public struct Configuration: Codable {
         var notesPosition: DisplayController.NotesPosition
+        var notesFraction: CGFloat?
         var notesMode: DisplayController.NotesMode
         var isNavigatorDisplayed: Bool
         var isPointerDisplayed: Bool
@@ -526,6 +538,7 @@ extension DisplayController {
     public static func getCurrentConfiguration() -> Configuration {
         return Configuration(
             notesPosition: notesPosition,
+            notesFraction: notesFraction,
             notesMode: notesMode,
             isNavigatorDisplayed: isNavigatorDisplayed,
             isPointerDisplayed: isPointerDisplayed,
@@ -539,7 +552,7 @@ extension DisplayController {
      Calls the correct method to set everything in `DisplayController` according to the given `Configuration`.
      */
     public static func load(configuration: Configuration) {
-        setNotesPosition(configuration.notesPosition, sender: self)
+        setNotesPosition(configuration.notesPosition, fraction: configuration.notesFraction ?? defaultNotesFraction, sender: self)
         setNotesMode(configuration.notesMode, sender: self)
         setDisplayNavigator(configuration.isNavigatorDisplayed, sender: self)
         setDisplayPointer(configuration.isPointerDisplayed, sender: self)
